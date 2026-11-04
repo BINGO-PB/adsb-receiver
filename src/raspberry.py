@@ -62,10 +62,12 @@ class RaspberryConnection:
                 self.connection.run(command),
                 timeout=self.settings.raspberry_timeout,
             )
+            stdout_str = result.stdout.decode() if isinstance(result.stdout, bytes) else (result.stdout or "")
+            stderr_str = result.stderr.decode() if isinstance(result.stderr, bytes) else (result.stderr or "")
             return (
-                result.stdout or "",
-                result.stderr or "",
-                result.exit_status,
+                stdout_str,
+                stderr_str,
+                result.exit_status or 0,
             )
         except asyncio.TimeoutError:
             logger.error(f"Command timeout: {command}")

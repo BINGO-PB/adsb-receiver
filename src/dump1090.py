@@ -17,7 +17,7 @@ class Dump1090Service:
     async def is_installed(self) -> bool:
         """Check if dump1090-fa is installed."""
         try:
-            stdout, _, code = await self.raspberry.execute_command(
+            _, _, code = await self.raspberry.execute_command(
                 "which dump1090-fa"
             )
             return code == 0

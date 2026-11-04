@@ -1,12 +1,17 @@
 """Database models and ORM setup."""
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Column, DateTime, Float, Integer, String, create_engine
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    """Base class for ORM models."""
+
+    pass
 
 
 class AircraftReport(Base):
@@ -53,7 +58,7 @@ class HealthCheck(Base):
 
 async def init_db(database_url: str) -> None:
     """Initialize database with async engine."""
-    engine = create_async_engine(
+    engine: AsyncEngine = create_async_engine(
         database_url,
         echo=False,
         future=True,
@@ -72,14 +77,14 @@ def get_sync_engine(database_url: str) -> Any:
 
 async def get_async_session(
     database_url: str,
-) -> sessionmaker:
+) -> sessionmaker[Any]:
     """Get async session factory."""
-    engine = create_async_engine(
+    engine: AsyncEngine = create_async_engine(
         database_url,
         echo=False,
         future=True,
     )
-    return sessionmaker(
+    return sessionmaker(  # type: ignore
         engine,
         class_=AsyncSession,
         expire_on_commit=False,

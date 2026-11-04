@@ -26,7 +26,7 @@ class HealthCheckService:
     async def check_dump1090(self) -> dict[str, bool | str]:
         """Check dump1090-fa service health."""
         try:
-            stdout, stderr, code = await self.raspberry.execute_command(
+            _, _, code = await self.raspberry.execute_command(
                 "sudo systemctl is-active dump1090-fa"
             )
             is_healthy = code == 0
@@ -40,7 +40,7 @@ class HealthCheckService:
     async def check_rtlsdr(self) -> dict[str, bool | str]:
         """Check RTL-SDR device availability."""
         try:
-            stdout, stderr, code = await self.raspberry.execute_command(
+            stdout, _, code = await self.raspberry.execute_command(
                 "lsusb | grep -i RTL"
             )
             is_healthy = code == 0 and len(stdout) > 0
