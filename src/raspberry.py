@@ -1,0 +1,84 @@
+"""Raspberry Pi connection and command execution via SSH."""
+
+import asyncio
+import logging
+from typing import Any
+
+import asyncssh
+
+from src.config import Settings
+
+logger = logging.getLogger(__name__)
+
+
+class RaspberryConnection:
+    """Manage SSH connection to Raspberry Pi."""
+
+    def __init__(self, settings: Settings) -> None:
+        """Initialize connection parameters."""
+        self.settings = settings
+        self.connection: asyncssh.SSHClientConnection | None = None
+
+    async def connect(self) -> None:
+        """Establish SSH connection to Raspberry Pi."""
+        try:
+            self.connection = await asyncssh.connect(
+                self.settings.raspberry_host,
+                port=self.settings.raspberry_port,
+                username=self.settings.raspberry_username,
+                client_keys=[str(self.settings.ssh_key_path)],
+                known_hosts=None,
+            )
+            logger.info(
+                f"Connected to {self.settings.raspberry_host}:"
+                f"{self.settings.raspberry_port}"
+            )
+        except Exception as e:
+            logger.error(f"Failed to connect to Raspberry Pi: {e}")
+            raise
+
+    async def disconnect(self) -> None:
+        """Close SSH connection."""
+        if self.connection:
+            self.connection.close()
+            await self.connection.wait_closed()
+            logger.info("Disconnected from Raspberry Pi")
+
+    async def execute_command(self, command: str) -> tuple[str, str, int]:
+        """
+        Execute a command on Raspberry Pi.
+
+        Args:
+            command: Command to execute.
+
+        Returns:
+            Tuple of (stdout, stderr, return_code).
+        """
+        if not self.connection:
+            raise RuntimeError("Not connected to Raspberry Pi")
+
+        try:
+            result = await asyncio.wait_for(
+                self.connection.run(command),
+                timeout=self.settings.raspberry_timeout,
+            )
+            return (
+                result.stdout or "",
+                result.stderr or "",
+                result.exit_status,
+            )
+        except asyncio.TimeoutError:
+            logger.error(f"Command timeout: {command}")
+            raise
+        except Exception as e:
+            logger.error(f"Command execution failed: {e}")
+            raise
+
+    async def __aenter__(self) -> "RaspberryConnection":
+        """Context manager entry."""
+        await self.connect()
+        return self
+
+    async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        """Context manager exit."""
+        await self.disconnect()

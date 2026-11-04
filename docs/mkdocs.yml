@@ -1,0 +1,19 @@
+site_name: ADS-B Receiver
+repo_url: https://github.com/BINGOPB/adsb-receiver
+repo_name: BINGOPB/adsb-receiver
+site_author: BINGOPB
+
+theme:
+  name: material
+  palette:
+    primary: blue
+    accent: orange
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Configuration: configuration.md
+  - Usage: usage.md
+  - Architecture: architecture.md
+  - API: api.md
+  - Development: development.md

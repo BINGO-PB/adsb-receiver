@@ -1,0 +1,38 @@
+# Settings for ADS-B Receiver
+
+# Raspberry Pi SSH Connection
+RASPBERRY_HOST = "192.168.1.100"
+RASPBERRY_PORT = 22
+RASPBERRY_USERNAME = "pi"
+RASPBERRY_SSH_KEY_PATH = "~/.ssh/id_rsa"
+RASPBERRY_TIMEOUT = 30
+
+# dump1090-fa Configuration
+DUMP1090_PORT = 30005
+DUMP1090_SERVICE_NAME = "dump1090-fa"
+DUMP1090_INSTALL_PATH = "/opt/dump1090-fa"
+
+# Local Application
+LOCAL_HOST = "0.0.0.0"
+LOCAL_PORT = 8080
+ENABLE_HEALTH_CHECK = true
+HEALTH_CHECK_INTERVAL = 60
+
+# PostgreSQL Database
+DATABASE_URL = "postgresql+psycopg://adsb:adsb@localhost:5432/adsb"
+DATABASE_ECHO = false
+DATABASE_POOL_SIZE = 5
+
+# RTL-SDR Configuration
+RTLSDR_DEVICE_INDEX = 0
+RTLSDR_FREQUENCY = 1090000000
+RTLSDR_SAMPLE_RATE = 2000000
+RTLSDR_GAIN = 0
+
+# Logging
+LOG_LEVEL = "INFO"
+LOG_FORMAT = "json"
+
+# Recovery
+USB_RESET_ENABLED = true
+USB_RESET_DELAY = 5
