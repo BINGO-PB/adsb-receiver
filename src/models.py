@@ -28,6 +28,9 @@ class AircraftReport(Base):
     velocity = Column(Float, nullable=True)
     heading = Column(Float, nullable=True)
     vertical_rate = Column(Float, nullable=True)
+    # Relative to the receiver position (see RECEIVER_LATITUDE/LONGITUDE).
+    distance_km = Column(Float, nullable=True)
+    azimuth = Column(Float, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 

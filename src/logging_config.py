@@ -38,9 +38,11 @@ def setup_logging(level: str = "INFO", format_type: str = "json") -> None:
     if format_type.lower() == "json":
         formatter: logging.Formatter = JSONFormatter()
     else:
-        formatter = logging.Formatter(
-            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-        )
+        formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
     handler.setFormatter(formatter)
     root_logger.addHandler(handler)
+
+    # asyncssh logs every command line at INFO, which drowns the app logs
+    # (the web UI runs a command every few seconds).
+    logging.getLogger("asyncssh").setLevel(logging.WARNING)

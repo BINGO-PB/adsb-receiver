@@ -12,6 +12,8 @@ theme:
 nav:
   - Home: index.md
   - Installation: installation.md
+  - Web UI: web-ui.md
+  - Crash recovery: recovery.md
   - Configuration: configuration.md
   - Usage: usage.md
   - Architecture: architecture.md

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ADS-B — painel local</title>
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin=""
+/>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #111a2c;
+    --panel-2: #16233a;
+    --line: #23324d;
+    --text: #e6edf7;
+    --muted: #8fa3c0;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    position: sticky;
+    top: 0;
+    z-index: 500;
+  }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .5px; }
+  header h1 span { color: var(--accent); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .pill b { color: var(--text); font-weight: 600; }
+  .pill::before {
+    content: "";
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted);
+  }
+  .pill.ok::before { background: var(--ok); }
+  .pill.warn::before { background: var(--warn); }
+  .pill.bad::before { background: var(--bad); }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 12px;
+    padding: 12px 16px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel h2 {
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+  #map { height: 60vh; min-height: 380px; width: 100%; }
+  .side { display: grid; gap: 12px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; }
+  .card {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    min-width: 0;
+  }
+  .card:nth-child(2n) { border-right: none; }
+  .card .k {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--muted);
+  }
+  .card .v {
+    font-size: 17px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card .v small { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .card.wide { grid-column: 1 / -1; border-right: none; }
+  .bar { height: 4px; border-radius: 2px; background: var(--panel-2); margin-top: 6px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; }
+  .bar > i.warn { background: var(--warn); }
+  .bar > i.bad { background: var(--bad); }
+
+  .table-wrap { padding: 0 16px 24px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2),
+  th:nth-child(3), td:nth-child(3) { text-align: left; }
+  th {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--muted); font-weight: 600;
+    position: sticky; top: 0; background: var(--panel);
+  }
+  tbody tr:hover { background: var(--panel-2); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .empty { padding: 18px; text-align: center; color: var(--muted); }
+  .banner {
+    margin: 0 16px 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--warn);
+    background: rgba(245, 158, 11, .1);
+    color: #fcd34d;
+    font-size: 13px;
+    display: none;
+  }
+  .banner.show { display: block; }
+
+  .plane-icon { display: flex; align-items: center; justify-content: center; }
+  .plane-icon span {
+    font-size: 18px;
+    line-height: 1;
+    color: var(--accent);
+    text-shadow: 0 0 6px rgba(56, 189, 248, .7);
+    display: inline-block;
+    transition: transform .4s linear;
+  }
+  .leaflet-popup-content { font-size: 13px; margin: 8px 10px; }
+  .leaflet-popup-content b { color: #0b1220; }
+  .leaflet-container { background: #0e1726; }
+  footer {
+    padding: 0 16px 20px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>ADS-B <span>painel local</span></h1>
+  <div class="pills" id="pills"></div>
+</header>
+
+<div class="banner" id="banner"></div>
+
+<main>
+  <section class="panel">
+    <h2>Mapa (OpenStreetMap)</h2>
+    <div id="map"></div>
+  </section>
+
+  <aside class="side">
+    <div class="panel">
+      <h2>Telemetria do dispositivo</h2>
+      <div class="cards" id="device"></div>
+    </div>
+    <div class="panel">
+      <h2>Recebimento e banco</h2>
+      <div class="cards" id="counters"></div>
+    </div>
+  </aside>
+</main>
+
+<section class="table-wrap">
+  <div class="panel">
+    <h2>Últimos registros do banco</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Hora</th><th>ICAO</th><th>Callsign</th><th>Alt (ft)</th>
+          <th>Dist (km)</th><th>Az (°)</th><th>Vel (kt)</th><th>Rumo</th>
+          <th>VS (ft/min)</th><th>Lat</th><th>Lon</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td class="empty" colspan="11">carregando…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  Tiles e dados do mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+  contributors · atualização automática a cada 5 s
+</footer>
+
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+></script>
+<script>
+const REFRESH_MS = 5000;
+
+const map = L.map("map", { zoomControl: true, worldCopyJump: true })
+  .setView([-15.8, -47.9], 4);
+
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: "© OpenStreetMap",
+}).addTo(map);
+
+const planes = L.layerGroup().addTo(map);
+const markers = new Map();
+let fitted = false;
+
+const $ = (id) => document.getElementById(id);
+
+function fmtInt(value) {
+  return value === null || value === undefined || Number.isNaN(value)
+    ? "—"
+    : Math.round(value).toLocaleString("pt-BR");
+}
+function fmtFixed(value, digits = 0) {
+  return value === null || value === undefined || Number.isNaN(value)
+    ? "—"
+    : Number(value).toFixed(digits);
+}
+function fmtTime(iso) {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleTimeString("pt-BR", { hour12: false });
+}
+function fmtUptime(seconds) {
+  if (!seconds) return "—";
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
+}
+function pill(label, value, level) {
+  return `<span class="pill ${level}">${label} <b>${value}</b></span>`;
+}
+function levelFor(state) {
+  if (["active", "healthy"].includes(state)) return "ok";
+  if (!state || state === "unknown") return "warn";
+  return "bad";
+}
+function bar(percent) {
+  const pct = Math.max(0, Math.min(100, percent || 0));
+  const cls = pct >= 90 ? "bad" : pct >= 70 ? "warn" : "";
+  return `<div class="bar"><i class="${cls}" style="width:${pct}%"></i></div>`;
+}
+function card(key, value, extra = "") {
+  return `<div class="card"><div class="k">${key}</div><div class="v">${value}</div>${extra}</div>`;
+}
+
+function renderStatus(status) {
+  const device = status.device || {};
+  const adsb = status.adsb || {};
+  const db = status.database || {};
+  const rx = adsb.receiver || {};
+  const throttled = device.throttled || {};
+
+  $("pills").innerHTML = [
+    pill("Raspberry", device.reachable ? "online" : "offline", device.reachable ? "ok" : "bad"),
+    pill("dump1090", device.dump1090 || "?", levelFor(device.dump1090)),
+    pill("dongle", device.dongle_present ? "ok" : "ausente", device.dongle_present ? "ok" : "bad"),
+    pill("watchdog", device.watchdog || "?", levelFor(device.watchdog)),
+    pill("banco", db.ok ? "ok" : "erro", db.ok ? "ok" : "bad"),
+    pill("aeronaves", `${adsb.count || 0}`, (adsb.count || 0) > 0 ? "ok" : "warn"),
+  ].join("");
+
+  const throttle = throttled.known
+    ? throttled.throttled || throttled.under_voltage
+      ? `<span style="color:var(--bad)">${throttled.raw}</span>`
+      : `<span style="color:var(--ok)">${throttled.raw}</span>`
+    : "n/d";
+
+  $("device").innerHTML = [
+    card("Modelo", device.model || "—"),
+    card("Kernel", device.kernel || "—"),
+    card("Uptime", fmtUptime(device.uptime_seconds)),
+    card("Carga (1/5/15m)", (device.load || []).map((v) => fmtFixed(v, 2)).join(" / ") || "—"),
+    card(
+      "Memória",
+      `${fmtInt((device.memory || {}).used_mb)}<small> / ${fmtInt((device.memory || {}).total_mb)} MB</small>`,
+      bar((device.memory || {}).percent),
+    ),
+    card(
+      "Disco",
+      `${fmtInt((device.disk || {}).used_mb)}<small> / ${fmtInt((device.disk || {}).total_mb)} MB</small>`,
+      bar((device.disk || {}).percent),
+    ),
+    card("CPU", device.cpu_temp_c === null || device.cpu_temp_c === undefined ? "—" : `${fmtFixed(device.cpu_temp_c, 1)} °C`),
+    card("Throttled", throttle),
+    card("Coletado", fmtTime(device.collected_at)),
+    card("Watchdog", device.watchdog || "—"),
+  ].join("");
+
+  const rows = db.ok ? fmtInt(db.rows) : "erro";
+  $("counters").innerHTML = [
+    card("Linhas no banco", rows),
+    card("Aeronaves (db)", db.ok ? fmtInt(db.aircraft) : "—"),
+    card("Vivas agora", fmtInt(adsb.count)),
+    card("Com posição", fmtInt(adsb.positions)),
+    card("Aceitos/min", fmtInt(rx.messages_accepted)),
+    card("CRC ruins/min", fmtInt(rx.bad)),
+    card("Ruído (dB)", fmtFixed(rx.noise_db, 1)),
+    card("Ganho (dB)", fmtFixed(rx.gain_db, 1)),
+    card("Gravadas/tick", fmtInt(adsb.inserted)),
+    card("Fonte", (adsb.source || "—").replace("ssh:", "ssh: ")),
+    card("Última leitura", fmtTime(adsb.updated_at)),
+    card("Último registro", db.ok ? fmtTime(db.last_seen) : "—"),
+    card("Servidor desde", fmtTime((status.app || {}).started_at)),
+    card("Versão", (status.app || {}).version || "—"),
+  ].join("");
+
+  const problems = [];
+  if (device.error && !device.reachable) problems.push(`Raspberry: ${device.error}`);
+  if (throttled.known && throttled.under_voltage) {
+    problems.push("Undervoltage ativo no Pi — fonte/cabo insuficientes (causa quedas do dongle)");
+  }
+  if (rx.messages_accepted === 0 && (rx.bad || 0) > 10000) {
+    problems.push("Receptor sem decodificar: só ruído na entrada — verifique antena e alimentação");
+  }
+  if (adsb.error) problems.push(`Feed ADS-B: ${adsb.error}`);
+  if (adsb.db_error) problems.push(`Banco: ${adsb.db_error}`);
+  if (db.ok === false && db.error) problems.push(`Banco: ${db.error}`);
+  const banner = $("banner");
+  if (problems.length) {
+    banner.textContent = problems.join(" · ");
+    banner.className = "banner show";
+  } else {
+    banner.className = "banner";
+  }
+}
+
+function popupFor(ac) {
+  return `<b>${ac.callsign || ac.icao}</b><br/>
+    ICAO ${ac.icao}${ac.on_ground ? " · solo" : ""}<br/>
+    Alt ${fmtInt(ac.altitude)} ft · Vel ${fmtInt(ac.velocity)} kt<br/>
+    Rumo ${fmtFixed(ac.heading)}° · VS ${fmtInt(ac.vertical_rate)} ft/min<br/>
+    ${ac.distance_km != null ? `Dist ${fmtFixed(ac.distance_km, 1)} km · Az ${fmtFixed(ac.azimuth, 0)}°<br/>` : ""}
+    ${fmtFixed(ac.latitude, 4)}, ${fmtFixed(ac.longitude, 4)}`;
+}
+
+function renderAircraft(payload) {
+  const aircraft = (payload.aircraft || []).filter(
+    (ac) => typeof ac.latitude === "number" && typeof ac.longitude === "number",
+  );
+  const seen = new Set();
+
+  for (const ac of aircraft) {
+    if (seen.has(ac.icao)) continue;
+    seen.add(ac.icao);
+
+    const heading = ac.heading || 0;
+    const icon = L.divIcon({
+      className: "plane-icon",
+      html: `<span style="transform:rotate(${heading}deg)">✈</span>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+    });
+
+    let marker = markers.get(ac.icao);
+    if (marker) {
+      marker.setLatLng([ac.latitude, ac.longitude]);
+      marker.setIcon(icon);
+      marker.setPopupContent(popupFor(ac));
+    } else {
+      marker = L.marker([ac.latitude, ac.longitude], { icon })
+        .bindPopup(popupFor(ac))
+        .addTo(planes);
+      markers.set(ac.icao, marker);
+    }
+  }
+
+  for (const [icao, marker] of markers) {
+    if (!seen.has(icao)) {
+      planes.removeLayer(marker);
+      markers.delete(icao);
+    }
+  }
+
+  if (!fitted && aircraft.length) {
+    const bounds = L.latLngBounds(aircraft.map((ac) => [ac.latitude, ac.longitude]));
+    if (bounds.isValid()) {
+      map.fitBounds(bounds.pad(0.25), { maxZoom: 9 });
+      fitted = true;
+    }
+  }
+}
+
+function renderReports(payload) {
+  const tbody = $("rows");
+  const reports = payload.reports || [];
+
+  if (!reports.length) {
+    const msg = payload.error ? `banco indisponível: ${payload.error}` : "nenhum registro ainda — o ingestor grava assim que houver aeronaves com posição";
+    tbody.innerHTML = `<tr><td class="empty" colspan="11">${msg}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = reports
+    .map(
+      (r) => `<tr>
+        <td class="mono">${fmtTime(r.created_at)}</td>
+        <td class="mono">${r.icao || "—"}</td>
+        <td>${r.callsign || "—"}</td>
+        <td>${fmtInt(r.altitude)}</td>
+        <td class="mono">${fmtFixed(r.distance_km, 1)}</td>
+        <td class="mono">${r.azimuth != null ? fmtFixed(r.azimuth, 0) : "—"}</td>
+        <td>${fmtInt(r.velocity)}</td>
+        <td>${fmtFixed(r.heading)}°</td>
+        <td>${fmtInt(r.vertical_rate)}</td>
+        <td class="mono">${fmtFixed(r.latitude, 4)}</td>
+        <td class="mono">${fmtFixed(r.longitude, 4)}</td>
+      </tr>`,
+    )
+    .join("");
+}
+
+async function getJSON(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.error || `${response.status} ${response.statusText}`);
+  }
+  return payload;
+}
+
+async function refresh() {
+  const [status, aircraft, reports] = await Promise.allSettled([
+    getJSON("/api/status"),
+    getJSON("/api/aircraft"),
+    getJSON("/api/reports"),
+  ]);
+
+  if (status.status === "fulfilled") renderStatus(status.value);
+  if (aircraft.status === "fulfilled") renderAircraft(aircraft.value);
+  if (reports.status === "fulfilled") renderReports(reports.value);
+  if (reports.status === "rejected") {
+    renderReports({ reports: [], error: reports.reason.message });
+  }
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>
