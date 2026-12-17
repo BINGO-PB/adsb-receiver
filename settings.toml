@@ -1,22 +1,41 @@
 # Settings for ADS-B Receiver
 
 # Raspberry Pi SSH Connection
-RASPBERRY_HOST = "192.168.1.100"
+RASPBERRY_HOST = "192.168.10.2"
 RASPBERRY_PORT = 22
-RASPBERRY_USERNAME = "pi"
-RASPBERRY_SSH_KEY_PATH = "~/.ssh/id_rsa"
+RASPBERRY_USERNAME = "uirapuru"
+RASPBERRY_SSH_KEY_PATH = "/home/lbarosi/.ssh/id_ed25519"
 RASPBERRY_TIMEOUT = 30
+# apt-get update/install podem levar varios minutos
+RASPBERRY_APT_TIMEOUT = 300
 
 # dump1090-fa Configuration
 DUMP1090_PORT = 30005
 DUMP1090_SERVICE_NAME = "dump1090-fa"
 DUMP1090_INSTALL_PATH = "/opt/dump1090-fa"
+DUMP1090_REPO_DEB_URL = "https://www.flightaware.com/adsb/piaware/files/packages/pool/piaware/f/flightaware-apt-repository/flightaware-apt-repository_1.3_all.deb"
 
 # Local Application
 LOCAL_HOST = "0.0.0.0"
 LOCAL_PORT = 8080
 ENABLE_HEALTH_CHECK = true
 HEALTH_CHECK_INTERVAL = 60
+
+# UI web local + ingestao (ver docs/web-ui.md)
+WEB_ENABLED = true
+INGEST_ENABLED = true
+INGEST_INTERVAL = 10            # segundos entre leituras do aircraft.json
+TELEMETRY_INTERVAL = 10         # segundos entre coletas de telemetria do Pi
+REPORTS_DEFAULT_LIMIT = 100     # linhas exibidas no painel de registros
+# aircraft.json do dump1090: caminho no Pi ou URL HTTP (tem precedencia)
+DUMP1090_JSON_PATH = "/run/dump1090-fa/aircraft.json"
+DUMP1090_JSON_URL = ""           # ex.: "http://192.168.10.2:8080/data/aircraft.json"
+# Posicao do receptor: usada para gravar distancia/azimute de cada aeronave
+# e para o dump1090 decodificar posicoes locais (CPR). Vazio = desligado.
+RECEIVER_LATITUDE = -7.211805
+RECEIVER_LONGITUDE = -35.908170
+INGEST_MIN_DELTA = 0.0005       # graus de deslocamento para gravar nova linha
+INGEST_MAX_AGE = 60             # ou grava mesmo parado a cada N segundos
 
 # PostgreSQL Database
 DATABASE_URL = "postgresql+psycopg://adsb:adsb@localhost:5432/adsb"
@@ -27,12 +46,31 @@ DATABASE_POOL_SIZE = 5
 RTLSDR_DEVICE_INDEX = 0
 RTLSDR_FREQUENCY = 1090000000
 RTLSDR_SAMPLE_RATE = 2000000
-RTLSDR_GAIN = 0
+RTLSDR_GAIN = 20                 # dB; 0 = nao passa --gain (AGC do dump1090 = maximo, satura)
+# VID:PID usados para achar o dongle em /sys/bus/usb/devices
+RTLSDR_USB_IDS = "0bda:2832,0bda:2838,0bda:2831,0bda:2812"
 
 # Logging
 LOG_LEVEL = "INFO"
 LOG_FORMAT = "json"
 
-# Recovery
+# Crash recovery (watchdog rodando no Raspberry Pi)
+RECOVERY_ENABLED = true
+RECOVERY_INTERVAL = 30           # segundos entre verificacoes
+RECOVERY_DATA_TIMEOUT = 10       # janela de observacao (amostras ou porta Beast)
+RECOVERY_DATA_SOURCE = "auto"    # auto | stats (samples_processed) | port (Beast)
+RECOVERY_DATA_MIN_SAMPLES = 1000000  # minimo de amostras no ultimo minuto
+RECOVERY_STATS_MAX_AGE = 180     # s; stats.json mais velho = dump1090 travado
+RECOVERY_DATA_STARTUP_GRACE = 150  # s; 1a janela de stats so fecha em ~60s
+RECOVERY_DATA_EMPTY_CHECKS = 3   # janelas sem AMOSTRAS seguidas antes de agir
+RECOVERY_STARTUP_GRACE = 25      # ignora a checagem de dados logo apos subir
+RECOVERY_RESTART_ATTEMPTS = 2    # restarts do dump1090 antes do reset USB
+RECOVERY_USB_RESET_METHOD = "authorized"  # authorized | uhubctl | none
+RECOVERY_UHUBCTL_LOCATION = ""  # ex.: "1-1" quando usar uhubctl
+RECOVERY_SETTLE = 15             # espera apos uma acao de recuperacao
+RECOVERY_ALLOW_REBOOT = false    # reboot do Pi como ultimo recurso
+RECOVERY_REBOOT_AFTER = 10       # falhas consecutivas antes do reboot
+
+# Recovery (compatibilidade)
 USB_RESET_ENABLED = true
 USB_RESET_DELAY = 5

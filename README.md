@@ -1,9 +1,4 @@
-"""GitHub repository files."""
-
-# README
-<function_calls>
-<invoke name="create">
-<parameter name="file_text"># ADS-B Receiver
+# ADS-B Receiver
 
 Automatic Dependent Surveillance–Broadcast (ADS-B) receiver using RTL-SDR connected to a Raspberry Pi. Captures aircraft position data and stores it in PostgreSQL.
 
@@ -12,8 +7,12 @@ Automatic Dependent Surveillance–Broadcast (ADS-B) receiver using RTL-SDR conn
 - 🚀 Remote installation of dump1090-fa on Raspberry Pi via AsyncSSH
 - 📊 TCP/JSON streaming of aircraft data
 - 🗄️ PostgreSQL data persistence
+- 🖥️ Local web UI: OSM map with live aircraft, Raspberry Pi telemetry and the
+  latest database rows ([details](docs/web-ui.md))
 - 🔧 RTL-SDR device management and detection
-- 🏥 Health checks and auto-recovery (USB reset)
+- 🏥 Crash recovery on the Pi: watchdog checks the dongle, the service **and**
+  the data flow, then restarts dump1090-fa and resets the USB port
+  ([details](docs/recovery.md))
 - 📝 Comprehensive logging (JSON format)
 - ✅ Full type annotations (PEP 484)
 - 🧪 Unit tests with pytest
@@ -66,7 +65,8 @@ RTLSDR_FREQUENCY = 1090000000
 ### Start the application
 
 ```bash
-python -m src.main
+python -m src.main      # provision the Pi and serve http://localhost:8080
+python -m src.webapp    # only the web UI
 ```
 
 ### Run tests
@@ -95,9 +95,20 @@ adsb-receiver/
 │   ├── dump1090.py         # Service management
 │   ├── rtlsdr.py           # RTL-SDR utilities
 │   ├── models.py           # Database models
+│   ├── store.py            # Aircraft history queries (SQLAlchemy)
+│   ├── adsb_source.py      # aircraft.json reader (SSH or HTTP)
+│   ├── ingest.py           # Live feed -> PostgreSQL
+│   ├── telemetry.py        # Raspberry Pi telemetry over SSH
+│   ├── pi_client.py        # Reconnecting SSH client for the UI
+│   ├── webapp.py           # aiohttp app / JSON API
+│   ├── web_static/
+│   │   └── index.html      # single-page UI (Leaflet + OSM)
 │   ├── health.py           # Health checks
+│   ├── recovery.py         # Watchdog deployment (adsb-watchdog)
 │   ├── logging_config.py   # Logging setup
 │   └── main.py             # Application entry
+├── src/pi/
+│   └── adsb_watchdog.py    # Watchdog that runs on the Raspberry Pi
 ├── tests/
 │   ├── test_config.py
 │   └── ...
@@ -117,7 +128,9 @@ adsb-receiver/
 2. **Dump1090Service** - Handles dump1090-fa installation and lifecycle
 3. **RTLSDRDevice** - Detects and manages RTL-SDR hardware
 4. **HealthCheckService** - Monitors services and performs recovery
-5. **PostgreSQL Models** - Aircraft reports and health status
+5. **WatchdogService** - Deploys `adsb-watchdog.service` to the Pi, which
+   recovers the dongle (USB reset) even when this host is offline
+6. **PostgreSQL Models** - Aircraft reports and health status
 
 ### Data Flow
 

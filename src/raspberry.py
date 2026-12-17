@@ -44,12 +44,16 @@ class RaspberryConnection:
             await self.connection.wait_closed()
             logger.info("Disconnected from Raspberry Pi")
 
-    async def execute_command(self, command: str) -> tuple[str, str, int]:
+    async def execute_command(
+        self, command: str, timeout: float | None = None
+    ) -> tuple[str, str, int]:
         """
         Execute a command on Raspberry Pi.
 
         Args:
             command: Command to execute.
+            timeout: Optional timeout in seconds (defaults to raspberry_timeout).
+                Package management commands need a much larger value.
 
         Returns:
             Tuple of (stdout, stderr, return_code).
@@ -60,7 +64,7 @@ class RaspberryConnection:
         try:
             result = await asyncio.wait_for(
                 self.connection.run(command),
-                timeout=self.settings.raspberry_timeout,
+                timeout=timeout or self.settings.raspberry_timeout,
             )
             stdout_str = result.stdout.decode() if isinstance(result.stdout, bytes) else (result.stdout or "")
             stderr_str = result.stderr.decode() if isinstance(result.stderr, bytes) else (result.stderr or "")
