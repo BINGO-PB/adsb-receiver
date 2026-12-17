@@ -13,7 +13,7 @@
 ### 1. Clone repository
 
 ```bash
-git clone https://github.com/BINGOPB/adsb-receiver.git
+git clone https://github.com/BINGO-PB/adsb-receiver.git
 cd adsb-receiver
 ```
 

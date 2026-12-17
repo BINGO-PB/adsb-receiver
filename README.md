@@ -30,7 +30,7 @@ Automatic Dependent Surveillance–Broadcast (ADS-B) receiver using RTL-SDR conn
 ### Setup
 
 ```bash
-git clone https://github.com/BINGOPB/adsb-receiver.git
+git clone https://github.com/BINGO-PB/adsb-receiver.git
 cd adsb-receiver
 
 # Install dependencies
@@ -199,4 +199,4 @@ MIT License - see LICENSE file
 
 ## Contact
 
-BINGOPB - info@bingopb.com
+BINGO-PB - info@bingopb.com

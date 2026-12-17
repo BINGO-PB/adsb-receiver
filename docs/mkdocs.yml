@@ -1,7 +1,7 @@
 site_name: ADS-B Receiver
-repo_url: https://github.com/BINGOPB/adsb-receiver
-repo_name: BINGOPB/adsb-receiver
-site_author: BINGOPB
+repo_url: https://github.com/BINGO-PB/adsb-receiver
+repo_name: BINGO-PB/adsb-receiver
+site_author: BINGO-PB
 
 theme:
   name: material

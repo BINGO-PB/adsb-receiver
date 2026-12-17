@@ -9,7 +9,7 @@ description = "ADS-B receiver with RTL-SDR via Raspberry Pi"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "BINGOPB", email = "info@bingopb.com"}
+    {name = "BINGO-PB", email = "info@bingopb.com"}
 ]
 requires-python = ">=3.10"
 dependencies = [
