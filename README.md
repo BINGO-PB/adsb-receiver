@@ -1,5 +1,9 @@
 # ADS-B Receiver
 
+[![CI](https://github.com/BINGO-PB/adsb-receiver/actions/workflows/ci.yml/badge.svg)](https://github.com/BINGO-PB/adsb-receiver/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
+
 Automatic Dependent Surveillance–Broadcast (ADS-B) receiver using RTL-SDR connected to a Raspberry Pi. Captures aircraft position data and stores it in PostgreSQL.
 
 ## Features

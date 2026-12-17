@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it using the metadata from this file
+  and reference the BINGO Collaboration.
+type: software
+title: "ADS-B Receiver — aircraft tracking and RFI monitoring with RTL-SDR"
+authors:
+  - name: "BINGO Collaboration"
+  - name: "BINGO-PB Team"
+    website: "https://bingotelescope.org"
+repository-code: "https://github.com/BINGO-PB/adsb-receiver"
+url: "https://bingotelescope.org"
+abstract: >-
+  ADS-B receiver using RTL-SDR on Raspberry Pi with TCP/JSON ingestion, PostgreSQL persistence, web UI, telemetry and crash recovery.
+keywords:
+  - radio astronomy
+  - cosmology
+  - BINGO telescope
+  - 21cm intensity mapping
+license: MIT
+version: "0.1.0"
+date-released: 2026-12-17
